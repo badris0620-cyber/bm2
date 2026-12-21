@@ -28,6 +28,14 @@ class TestNoteTags(unittest.TestCase):
         remaining = notes.remove_tag(nid, "urgent", db_path=self.db_path)
         self.assertEqual(remaining, ["work"])
 
+    def test_tag_deduplication_and_normalization(self):
+        nid = notes.create_note("Release Notes", "Check tags", db_path=self.db_path)
+        notes.add_tag(nid, "Work", db_path=self.db_path)
+        tags = notes.add_tag(nid, " work ", db_path=self.db_path)
+        self.assertEqual(tags, ["work"])
+        tags = notes.add_tag(nid, "   ", db_path=self.db_path)
+        self.assertEqual(tags, ["work"])
+
 
 if __name__ == "__main__":
     unittest.main()
