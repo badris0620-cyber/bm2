@@ -37,6 +37,7 @@ def initialize_database(db_path: Path | str = DEFAULT_DB_PATH) -> None:
                 folder TEXT NOT NULL DEFAULT 'Notes',
                 tags TEXT NOT NULL DEFAULT '',
                 is_pinned INTEGER NOT NULL DEFAULT 0,
+                is_archived INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )
@@ -45,6 +46,8 @@ def initialize_database(db_path: Path | str = DEFAULT_DB_PATH) -> None:
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(notes)").fetchall()}
         if "tags" not in cols:
             conn.execute("ALTER TABLE notes ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+        if "is_archived" not in cols:
+            conn.execute("ALTER TABLE notes ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0")
 
 
 def current_timestamp() -> str:

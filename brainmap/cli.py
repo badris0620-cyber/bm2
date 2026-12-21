@@ -54,6 +54,12 @@ def build_parser() -> argparse.ArgumentParser:
     exp_cmd.add_argument("output", type=Path, help="Output file path")
     exp_cmd.add_argument("--format", choices=["json", "md"], default="json", help="Export format")
     exp_cmd.add_argument("--folder", help="Optional folder filter")
+
+    arch_cmd = sub.add_parser("archive", help="Archive a note by ID")
+    arch_cmd.add_argument("note_id", type=int, help="Note ID")
+
+    wc_cmd = sub.add_parser("wordcount", help="Show word count for a note")
+    wc_cmd.add_argument("note_id", type=int, help="Note ID")
     return parser
 
 
@@ -135,6 +141,21 @@ def run_cli(argv: list[str] | None = None) -> int:
         else:
             out_file = exporter.export_notes_json(args.output, folder=args.folder, db_path=db)
         print(f"Exported notes to {out_file}")
+        return 0
+
+    if args.command == "archive":
+        if notes.archive_note(args.note_id, db_path=db):
+            print(f"Archived note #{args.note_id}.")
+            return 0
+        print(f"Note #{args.note_id} not found.")
+        return 1
+
+    if args.command == "wordcount":
+        count = notes.note_word_count(args.note_id, db_path=db)
+        if count is None:
+            print(f"Note #{args.note_id} not found.")
+            return 1
+        print(f"Note #{args.note_id} word count: {count}")
         return 0
 
     parser.print_help()
