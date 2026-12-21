@@ -5,6 +5,12 @@ from pathlib import Path
 from brainmap.database import DEFAULT_DB_PATH, current_timestamp, initialize_database, open_db
 
 
+def _normalize_title(title: str) -> str:
+    """Trim whitespace from note titles and fall back to 'Untitled' if empty."""
+    cleaned = (title or "").strip()
+    return cleaned if cleaned else "Untitled"
+
+
 def create_note(
     title: str = "Untitled",
     content: str = "",
@@ -15,13 +21,14 @@ def create_note(
     """Insert a new note and return its ID."""
     initialize_database(db_path)
     now = current_timestamp()
+    normalized_title = _normalize_title(title)
     with open_db(db_path) as conn:
         cursor = conn.execute(
             """
             INSERT INTO notes (title, content, folder, is_pinned, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (title, content, folder, int(is_pinned), now, now),
+            (normalized_title, content, folder, int(is_pinned), now, now),
         )
         return int(cursor.lastrowid)
 
@@ -70,6 +77,7 @@ def update_note(
     """Update an existing note's title, content, and optional folder."""
     initialize_database(db_path)
     now = current_timestamp()
+    normalized_title = _normalize_title(title)
     with open_db(db_path) as conn:
         if folder is not None:
             cur = conn.execute(
@@ -78,7 +86,7 @@ def update_note(
                 SET title = ?, content = ?, folder = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (title, content, folder, now, note_id),
+                (normalized_title, content, folder, now, note_id),
             )
         else:
             cur = conn.execute(
@@ -87,9 +95,25 @@ def update_note(
                 SET title = ?, content = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (title, content, now, note_id),
+                (normalized_title, content, now, note_id),
             )
         return cur.rowcount > 0
+
+
+def toggle_pin(note_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool | None:
+    """Toggle a note's pinned state and return the new boolean state, or None if missing."""
+    initialize_database(db_path)
+    now = current_timestamp()
+    with open_db(db_path) as conn:
+        row = conn.execute("SELECT is_pinned FROM notes WHERE id = ?", (note_id,)).fetchone()
+        if not row:
+            return None
+        new_state = 0 if row["is_pinned"] else 1
+        conn.execute(
+            "UPDATE notes SET is_pinned = ?, updated_at = ? WHERE id = ?",
+            (new_state, now, note_id),
+        )
+        return bool(new_state)
 
 
 def delete_note(note_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool:
