@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from brainmap import notes
+from brainmap import exporter, notes
 from brainmap.database import DEFAULT_DB_PATH
 
 
@@ -49,6 +49,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("stats", help="Show note counts by folder")
     sub.add_parser("demo", help="Seed sample mobile notes if empty and list them")
+
+    exp_cmd = sub.add_parser("export", help="Export notes to JSON or Markdown")
+    exp_cmd.add_argument("output", type=Path, help="Output file path")
+    exp_cmd.add_argument("--format", choices=["json", "md"], default="json", help="Export format")
+    exp_cmd.add_argument("--folder", help="Optional folder filter")
     return parser
 
 
@@ -122,6 +127,14 @@ def run_cli(argv: list[str] | None = None) -> int:
             )
         for item in notes.list_notes(db_path=db):
             print(format_note_line(item))
+        return 0
+
+    if args.command == "export":
+        if args.format == "md":
+            out_file = exporter.export_notes_markdown(args.output, folder=args.folder, db_path=db)
+        else:
+            out_file = exporter.export_notes_json(args.output, folder=args.folder, db_path=db)
+        print(f"Exported notes to {out_file}")
         return 0
 
     parser.print_help()
