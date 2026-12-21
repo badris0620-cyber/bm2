@@ -119,15 +119,21 @@ def toggle_pin(note_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool | No
 
 
 def add_tag(note_id: int, tag: str, db_path: Path | str = DEFAULT_DB_PATH) -> list[str] | None:
-    """Attach a tag to a note and return the updated list of tags."""
+    """Attach a normalized, deduplicated tag to a note and return the updated list."""
     initialize_database(db_path)
     now = current_timestamp()
+    normalized = tag.strip().lower()
     with open_db(db_path) as conn:
         row = conn.execute("SELECT tags FROM notes WHERE id = ?", (note_id,)).fetchone()
         if not row:
             return None
-        existing = [t for t in row["tags"].split(",") if t]
-        existing.append(tag)
+        existing = []
+        for item in row["tags"].split(","):
+            clean = item.strip().lower()
+            if clean and clean not in existing:
+                existing.append(clean)
+        if normalized and normalized not in existing:
+            existing.append(normalized)
         conn.execute(
             "UPDATE notes SET tags = ?, updated_at = ? WHERE id = ?",
             (",".join(existing), now, note_id),
@@ -173,12 +179,12 @@ def delete_note(note_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool:
 
 
 def archive_note(note_id: int, db_path: Path | str = DEFAULT_DB_PATH) -> bool:
-    """Archive a note so it is hidden from the default note list."""
+    """Archive a note, automatically clearing is_pinned so it leaves pinned lists."""
     initialize_database(db_path)
     now = current_timestamp()
     with open_db(db_path) as conn:
         cur = conn.execute(
-            "UPDATE notes SET is_archived = 1, updated_at = ? WHERE id = ?",
+            "UPDATE notes SET is_archived = 1, is_pinned = 0, updated_at = ? WHERE id = ?",
             (now, note_id),
         )
         return cur.rowcount > 0
