@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Quality Gate Pre-Commit Hook for BrainMap
+# Blocks invalid commits: conflict markers, debug/forbidden tokens, or Python syntax errors.
+
+set -e
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+
+if [ -z "$staged_files" ]; then
+    exit 0
+fi
+
+while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    [ ! -f "$file" ] && continue
+
+    # 1. Block unresolved merge conflict markers
+    if grep -nE '^(<<<<<<<|=======|>>>>>>>)' "$file" >/dev/null 2>&1; then
+        echo "[pre-commit] BLOCKED: Merge conflict marker found in '$file'."
+        exit 1
+    fi
+
+    # 2. Block forbidden debug / invalid commit markers (skip hook definitions themselves)
+    if [[ "$file" != .githooks/* ]]; then
+        if grep -nE '(DO_NOT_COMMIT|pdb\.set_trace\(|breakpoint\(\))' "$file" >/dev/null 2>&1; then
+            echo "[pre-commit] BLOCKED: Forbidden debug/invalid marker found in '$file'."
+            exit 1
+        fi
+    fi
+
+    # 3. Validate Python syntax for staged .py files
+    if [[ "$file" == *.py ]]; then
+        if ! python -B -m py_compile "$file" 2>/dev/null; then
+            echo "[pre-commit] BLOCKED: Python syntax error in '$file'. Fix syntax before committing."
+            exit 1
+        fi
+    fi
+done <<< "$staged_files"
+
+echo "[pre-commit] Quality gate passed for all staged files."
+exit 0
