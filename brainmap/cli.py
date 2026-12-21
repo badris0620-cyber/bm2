@@ -48,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     del_cmd.add_argument("note_id", type=int, help="Note ID")
 
     sub.add_parser("stats", help="Show note counts by folder")
+    sub.add_parser("demo", help="Seed sample mobile notes if empty and list them")
     return parser
 
 
@@ -102,6 +103,25 @@ def run_cli(argv: list[str] | None = None) -> int:
         items = notes.list_notes(db_path=db)
         pinned = sum(1 for n in items if n["is_pinned"])
         print(f"Total notes: {len(items)} (Pinned: {pinned})")
+        return 0
+
+    if args.command == "demo":
+        if not notes.list_notes(db_path=db):
+            notes.create_note(
+                "Quick Reminder",
+                "Push feature branch and verify GitHub Actions CI",
+                folder="Work",
+                is_pinned=True,
+                db_path=db,
+            )
+            notes.create_note(
+                "Shopping List",
+                "Milk, Eggs, Notebooks",
+                folder="Personal",
+                db_path=db,
+            )
+        for item in notes.list_notes(db_path=db):
+            print(format_note_line(item))
         return 0
 
     parser.print_help()

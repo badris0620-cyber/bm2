@@ -35,6 +35,12 @@ class TestBrainMapCLI(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Total notes: 1 (Pinned: 1)", out)
 
+    def test_demo_command_populates_sample_notes(self):
+        code, out = self._run("demo")
+        self.assertEqual(code, 0)
+        self.assertIn("Quick Reminder", out)
+        self.assertIn("Shopping List", out)
+
 
 if __name__ == "__main__":
     unittest.main()
