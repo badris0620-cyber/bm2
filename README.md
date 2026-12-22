@@ -15,12 +15,17 @@ BrainMap is a lightweight Python + SQLite note application inspired by built-in 
 git clone https://github.com/badris0620-cyber/bm2.git
 cd bm2
 git config core.hooksPath .githooks
-python main.py demo
+python main.py ui
 ```
 
-## CLI Usage
+## UI & CLI Usage
 
 ```bash
+# Launch the Planner & Notes UI
+python main.py ui
+
+# Or use the CLI directly
+python main.py demo
 python main.py add "Study Plan" "Finish Git workflow mini project" --folder Work --pin
 python main.py list
 python main.py search "workflow"

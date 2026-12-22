@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from brainmap import exporter, notes
+from brainmap import exporter, notes, ui
 from brainmap.database import DEFAULT_DB_PATH
 
 
@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     wc_cmd = sub.add_parser("wordcount", help="Show word count for a note")
     wc_cmd.add_argument("note_id", type=int, help="Note ID")
+
+    ui_cmd = sub.add_parser("ui", help="Launch the BrainMap web/desktop Planner UI")
+    ui_cmd.add_argument("--port", type=int, default=8765, help="Local port (default: 8765)")
+    ui_cmd.add_argument("--no-browser", action="store_true", help="Start server without opening browser")
     return parser
 
 
@@ -156,6 +160,10 @@ def run_cli(argv: list[str] | None = None) -> int:
             print(f"Note #{args.note_id} not found.")
             return 1
         print(f"Note #{args.note_id} word count: {count}")
+        return 0
+
+    if args.command == "ui":
+        ui.launch_ui(port=args.port, db_path=db, open_browser=not args.no_browser)
         return 0
 
     parser.print_help()
